@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="he">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Simple Task Manager</title>
+</head>
+
+<body>
+
+  <h2>➕ הוספת משימה</h2>
+  <input id="title" placeholder="Title">
+  <input id="description" placeholder="Description">
+  <select id="status">
+    <option value="todo">todo</option>
+    <option value="in-progress">in-progress</option>
+    <option value="done">done</option>
+  </select>
+  <button onclick="addTask()">Add</button>
+
+  <hr>
+
+  <h2>🔎 חיפוש משימות</h2>
+  <input id="searchInput" placeholder="חפש כאן...">
+  <select id="searchField">
+    <option value="all">ALL FIELDS</option>
+    <option value="title">TITLE</option>
+    <option value="description">DESCRIPTION</option>
+    <option value="status">STATUS</option>
+  </select>
+  <button onclick="searchTasks()">Search</button>
+  <button onclick="clearSearch()">Clear</button>
+
+  <hr>
+
+  <h2>📋 רשימת משימות</h2>
+  <ul id="taskList"></ul>
+
+  <script>
+    const API = "/tasks";
+
+    // ---------- LOAD ----------
+    async function loadTasks(url = API) {
+      const res = await fetch(url);
+      const tasks = await res.json();
+
+      const ul = document.getElementById("taskList");
+      ul.innerHTML = "";
+
+      tasks.forEach(task => {
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+      <input value="${task.title}" id="title-${task._id}">
+      <input value="${task.description}" id="desc-${task._id}">
+      <select id="status-${task._id}">
+        <option value="todo">todo</option>
+        <option value="in-progress">in-progress</option>
+        <option value="done">done</option>
+      </select>
+      <button onclick="updateTask('${task._id}')">Save</button>
+      <button onclick="deleteTask('${task._id}')">Delete</button>
+      <hr>
+    `;
+
+        li.querySelector("select").value = task.status;
+        ul.appendChild(li);
+      });
+    }
+
+    // ---------- ADD ----------
+    async function addTask() {
+      const title = document.getElementById("title").value;
+      const description = document.getElementById("description").value;
+      const status = document.getElementById("status").value;
+
+      await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description, status })
+      });
+
+      document.getElementById("title").value = "";
+      document.getElementById("description").value = "";
+
+      loadTasks();
+    }
+
+    // ---------- UPDATE ----------
+    async function updateTask(id) {
+      const title = document.getElementById(`title-${id}`).value;
+      const description = document.getElementById(`desc-${id}`).value;
+      const status = document.getElementById(`status-${id}`).value;
+
+      await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description, status })
+      });
+
+      loadTasks();
+    }
+
+    // ---------- DELETE ----------
+    async function deleteTask(id) {
+      await fetch(`${API}/${id}`, { method: "DELETE" });
+      loadTasks();
+    }
+
+    // ---------- SEARCH ----------
+    function searchTasks() {
+      const query = document.getElementById("searchInput").value;
+      const field = document.getElementById("searchField").value;
+
+      let url = API;
+
+      // אם אין query או נבחר ALL → מחזיר הכל
+      if (query || field !== "all") {
+        url += `?q=${encodeURIComponent(query)}&field=${encodeURIComponent(field)}`;
+      }
+
+      loadTasks(url);
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("searchField").value = "all";
+      loadTasks();
+    }
+
+    // ---------- INIT ----------
+    loadTasks();
+  </script>
+
+</body>
+
+</html>
